@@ -5,7 +5,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
-import { ValidRoles } from './valid-roles.enum';
+import { ValidRoles } from '../enums/valid-roles.enum';
 import { User } from 'src/users/entities/user.entity';
 
 export const CurrentUser = createParamDecorator(
@@ -17,8 +17,6 @@ export const CurrentUser = createParamDecorator(
       throw new InternalServerErrorException(
         'No user inside request - make sure to call AuthGuard',
       );
-
-    console.log({ roles, user });
 
     if (!roles.length) return user;
 

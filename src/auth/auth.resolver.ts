@@ -5,9 +5,9 @@ import { AuthService } from './auth.service';
 import { SignupInput, LoginInput } from './dto/inputs';
 import { AuthResponse } from './types/auth-response.type';
 import { JtwAuthGuard } from './guards/jwt-auth.guard';
-import { CurrentUser } from './current-user.decorator';
-import { User } from 'src/users/entities/user.entity';
-import { ValidRoles } from './valid-roles.enum';
+import { CurrentUser } from './decorators/current-user.decorator';
+import { User } from '../users/entities/user.entity';
+import { ValidRoles } from './enums/valid-roles.enum';
 
 @Resolver(() => AuthResponse)
 export class AuthResolver {

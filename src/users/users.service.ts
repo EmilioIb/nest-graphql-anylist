@@ -3,13 +3,16 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
+import { Repository } from 'typeorm';
+
 import { User } from './entities/user.entity';
 import { SignupInput } from '../auth/dto/inputs/signup.input';
-import { Repository } from 'typeorm';
-import { InjectRepository } from '@nestjs/typeorm';
-import { NotFoundException } from '@nestjs/common';
+import { ValidRoles } from '../auth/enums/valid-roles.enum';
+import { UpdateUserInput } from './dto/update-user.input';
 
 @Injectable()
 export class UsersService {
@@ -33,12 +36,28 @@ export class UsersService {
     }
   }
 
-  async findAll(): Promise<User[]> {
-    return this.usersRepository.find();
+  async findAll(roles: ValidRoles[]): Promise<User[]> {
+    if (roles.length === 0)
+      return this.usersRepository.find({
+        // * No es necesario por tener lazy la propiedad lastUpdatedBy
+        // relations: {
+        //   lastUpdateBy: true,
+        // },
+      });
+
+    return this.usersRepository
+      .createQueryBuilder()
+      .andWhere('ARRAY[roles] && ARRAY[:...rolesParam]')
+      .setParameter('rolesParam', roles)
+      .getMany();
   }
 
-  async findOne(id: string): Promise<User> {
-    throw new Error('findOne method not implemented');
+  async findOneById(id: string): Promise<User> {
+    try {
+      return await this.usersRepository.findOneByOrFail({ id });
+    } catch (error) {
+      throw new NotFoundException(`user with ID "${id}" not found`);
+    }
   }
 
   async findOneByEmail(email: string): Promise<User> {
@@ -49,21 +68,48 @@ export class UsersService {
     }
   }
 
-  async findOneById(id: string): Promise<User> {
-    try {
-      return await this.usersRepository.findOneByOrFail({ id });
-    } catch (error) {
-      throw new NotFoundException(`${id} not found`);
-    }
+  async block(id: string, adminUser: User): Promise<User> {
+    const userToBlock = await this.findOneById(id);
+
+    userToBlock.isActive = false;
+    userToBlock.lastUpdateBy = adminUser;
+
+    return await this.usersRepository.save(userToBlock);
   }
 
-  async block(id: string): Promise<User> {
-    throw new Error('block method not implemented');
+  async update(
+    id: string,
+    updateUserInput: UpdateUserInput,
+    updateBy: User,
+  ): Promise<User> {
+    try {
+      const user = await this.findOneById(id);
+
+      const password = updateUserInput.password
+        ? bcrypt.hashSync(updateUserInput.password, 10)
+        : user.password;
+
+      const userToUpdate = await this.usersRepository.preload({
+        ...user,
+        ...updateUserInput,
+        id: id,
+        password: password,
+        lastUpdateBy: updateBy,
+      });
+
+      return await this.usersRepository.save(userToUpdate!);
+    } catch (error) {
+      this.handleDBErrors(error);
+    }
   }
 
   private handleDBErrors(error: any): never {
     if (error.code === '23505')
       throw new BadRequestException(error.detail.replace('Key', ''));
+
+    if (error.status === 404) throw error;
+
+    console.log(error);
 
     this.logger.error(error.message || error);
     throw new InternalServerErrorException(
