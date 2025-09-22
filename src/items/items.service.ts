@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateItemInput, UpdateItemInput } from './dto/inputs';
-import { Item } from './entities/item.entity';
-import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import { Item } from './entities/item.entity';
+import { User } from 'src/users/entities/user.entity';
+
+import { CreateItemInput, UpdateItemInput } from './dto/inputs';
 
 @Injectable()
 export class ItemsService {
@@ -11,26 +14,35 @@ export class ItemsService {
     private readonly itemsRepository: Repository<Item>,
   ) {}
 
-  async create(createItemInput: CreateItemInput): Promise<Item> {
-    const newItem = this.itemsRepository.create(createItemInput);
+  async create(createItemInput: CreateItemInput, user: User): Promise<Item> {
+    const newItem = this.itemsRepository.create({ ...createItemInput, user });
     await this.itemsRepository.save(newItem);
     return newItem;
   }
 
-  async findAll(): Promise<Item[]> {
-    return this.itemsRepository.find({});
+  async findAll(user: User): Promise<Item[]> {
+    return this.itemsRepository.find({
+      where: { user: { id: user.id } },
+    });
   }
 
-  async findOne(id: string): Promise<Item> {
-    const item = await this.itemsRepository.findOneBy({ id });
+  async findOne(id: string, user: User): Promise<Item> {
+    const item = await this.itemsRepository.findOneBy({
+      id,
+      user: { id: user.id },
+    });
 
     if (!item) throw new NotFoundException(`Item with id "${id}" not found`);
 
     return item;
   }
 
-  async update(id: string, updateItemInput: UpdateItemInput): Promise<Item> {
-    const itemDb = await this.findOne(id);
+  async update(
+    id: string,
+    updateItemInput: UpdateItemInput,
+    user: User,
+  ): Promise<Item> {
+    const itemDb = await this.findOne(id, user);
 
     const itemUpdated = {
       ...itemDb,
@@ -40,9 +52,13 @@ export class ItemsService {
     return this.itemsRepository.save(itemUpdated);
   }
 
-  async remove(id: string): Promise<Item> {
-    const itemToDelete = await this.findOne(id);
+  async remove(id: string, user: User): Promise<Item> {
+    const itemToDelete = await this.findOne(id, user);
     await this.itemsRepository.remove(itemToDelete);
     return { ...itemToDelete, id };
+  }
+
+  async itemCountByUser(user: User): Promise<number> {
+    return this.itemsRepository.count({ where: { user: { id: user.id } } });
   }
 }
