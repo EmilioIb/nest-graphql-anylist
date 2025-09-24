@@ -13,6 +13,8 @@ import { User } from './entities/user.entity';
 import { SignupInput } from '../auth/dto/inputs/signup.input';
 import { ValidRoles } from '../auth/enums/valid-roles.enum';
 import { UpdateUserInput } from './dto/update-user.input';
+import { SearchArgs } from '../common/dto/args';
+import { PaginationArgs } from '../common/dto/args/pagination.args';
 
 @Injectable()
 export class UsersService {
@@ -36,20 +38,28 @@ export class UsersService {
     }
   }
 
-  async findAll(roles: ValidRoles[]): Promise<User[]> {
-    if (roles.length === 0)
-      return this.usersRepository.find({
-        // * No es necesario por tener lazy la propiedad lastUpdatedBy
-        // relations: {
-        //   lastUpdateBy: true,
-        // },
+  async findAll(
+    roles: ValidRoles[],
+    paginationArgs: PaginationArgs,
+    searchArgs: SearchArgs,
+  ): Promise<User[]> {
+    const { limit, offset } = paginationArgs;
+    const { search } = searchArgs;
+
+    const queryBuilder = this.usersRepository
+      .createQueryBuilder()
+      .take(limit === null ? 10 : limit)
+      .skip(offset === null ? 0 : offset);
+
+    if (roles.length)
+      queryBuilder.andWhere('ARRAY[roles] && ARRAY[:...rolesParam]', {
+        rolesParam: roles,
       });
 
-    return this.usersRepository
-      .createQueryBuilder()
-      .andWhere('ARRAY[roles] && ARRAY[:...rolesParam]')
-      .setParameter('rolesParam', roles)
-      .getMany();
+    if (search)
+      queryBuilder.andWhere(`"fullName" ilike :name`, { name: `%${search}%` });
+
+    return queryBuilder.getMany();
   }
 
   async findOneById(id: string): Promise<User> {

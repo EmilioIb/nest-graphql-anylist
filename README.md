@@ -29,3 +29,5 @@ npm run start:dev
 ```
 localhost:3000/graphql
 ```
+
+7. Ejecutar la mutacion **executeSeed** para llenar informacion en la bd
