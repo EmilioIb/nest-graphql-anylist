@@ -10,12 +10,6 @@ export class SeedResolver {
     description: 'Ejecuta la construccion de la base de datos',
   })
   async executeSeed(): Promise<boolean> {
-    // * Limpiar bd
-
-    // * Crear usuarios
-
-    // * Crear items
-
     return this.seedService.executeSeed();
   }
 }
