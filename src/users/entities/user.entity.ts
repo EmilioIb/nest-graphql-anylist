@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 
 import { Item } from 'src/items/entities/item.entity';
+import { List } from 'src/lists/entities/list.entity';
 
 @Entity({ name: 'users' })
 @ObjectType()
@@ -17,7 +18,7 @@ export class User {
   @Field(() => ID)
   id: string;
 
-  @Column()
+  @Column({ name: 'full_name' })
   @Field(() => String)
   fullName: string;
 
@@ -33,7 +34,7 @@ export class User {
   @Field(() => [String])
   roles: string[];
 
-  @Column({ type: 'boolean', default: true })
+  @Column({ type: 'boolean', default: true, name: 'is_active' })
   @Field(() => Boolean)
   isActive: boolean;
 
@@ -41,11 +42,15 @@ export class User {
     nullable: true,
     lazy: true,
   })
-  @JoinColumn({ name: 'lastUpdateBy' })
+  @JoinColumn({ name: 'last_update_by' })
   @Field(() => User, { nullable: true })
   lastUpdateBy?: User;
 
   @OneToMany(() => Item, (item) => item.user, { lazy: true })
   // @Field(() => [Item])
   items: Item[];
+
+  @OneToMany(() => List, (list) => list.user, { lazy: true })
+  // @Field(() => [List])
+  lists: List[];
 }

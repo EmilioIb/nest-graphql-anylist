@@ -2,7 +2,7 @@ import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { Resolver, Query, Mutation, Args, Int, ID } from '@nestjs/graphql';
 
 import { Item } from './entities/item.entity';
-import { User } from 'src/users/entities/user.entity';
+import { User } from '../users/entities/user.entity';
 
 import { ItemsService } from './items.service';
 import { CreateItemInput, UpdateItemInput } from './dto/inputs';

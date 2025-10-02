@@ -17,8 +17,7 @@ export class ItemsService {
 
   async create(createItemInput: CreateItemInput, user: User): Promise<Item> {
     const newItem = this.itemsRepository.create({ ...createItemInput, user });
-    await this.itemsRepository.save(newItem);
-    return newItem;
+    return await this.itemsRepository.save(newItem);
   }
 
   async findAll(
@@ -30,13 +29,14 @@ export class ItemsService {
     const { search } = searchArgs;
 
     const queryBuilder = this.itemsRepository
-      .createQueryBuilder()
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.user', 'user')
       .take(limit === null ? 10 : limit)
       .skip(offset === null ? 0 : offset)
-      .where(`"userId" = :userId`, { userId: user.id });
+      .where(`item.user_id = :userId`, { userId: user.id });
 
     if (search)
-      queryBuilder.andWhere(`name ilike :name`, { name: `%${search}%` });
+      queryBuilder.andWhere(`item.name ilike :name`, { name: `%${search}%` });
 
     return queryBuilder.getMany();
 

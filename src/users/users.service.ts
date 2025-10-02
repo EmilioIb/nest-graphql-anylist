@@ -57,7 +57,7 @@ export class UsersService {
       });
 
     if (search)
-      queryBuilder.andWhere(`"fullName" ilike :name`, { name: `%${search}%` });
+      queryBuilder.andWhere(`full_name ilike :name`, { name: `%${search}%` });
 
     return queryBuilder.getMany();
   }
@@ -118,8 +118,6 @@ export class UsersService {
       throw new BadRequestException(error.detail.replace('Key', ''));
 
     if (error.status === 404) throw error;
-
-    console.log(error);
 
     this.logger.error(error.message || error);
     throw new InternalServerErrorException(
